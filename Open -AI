@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Adult Chatbot (local demo)</title>
+  <style>
+    body{font-family:system-ui,Arial;max-width:780px;margin:24px auto;padding:12px}
+    #log{white-space:pre-wrap;border:1px solid #ddd;padding:12px;height:320px;overflow:auto}
+  </style>
+</head>
+<body>
+  <h2>Adult Chatbot — demo</h2>
+  <div>
+    <label><input id="iam18" type="checkbox"/> I confirm I am 18 or older</label><br/>
+    <label><input id="explicit" type="checkbox"/> Allow explicit sexual content</label>
+  </div>
+  <textarea id="msg" rows="4" style="width:100%" placeholder="Say something..."></textarea>
+  <button id="send">Send</button>
+  <div id="log"></div>
+
+<script>
+const log = document.getElementById('log');
+function append(s){ log.textContent += s + "\n\n"; log.scrollTop = log.scrollHeight; }
+
+document.getElementById('send').onclick = async () => {
+  const iam18 = document.getElementById('iam18').checked ? 'yes' : 'no';
+  const allow = document.getElementById('explicit').checked ? 'yes' : 'no';
+  const message = document.getElementById('msg').value.trim();
+  if(!message){ alert('type something'); return; }
+  append("You: " + message);
+  append("…thinking");
+  try {
+    const fd = new FormData();
+    fd.append('message', message);
+    fd.append('iam18', iam18);
+    fd.append('allow_explicit', allow);
+    const res = await fetch('/chat', { method:'POST', body:fd });
+    if(!res.ok){
+      const err = await res.json();
+      append("ERROR: " + (err.detail || err.error || JSON.stringify(err)));
+    } else {
+      const data = await res.json();
+      append("Bot: " + data.reply);
+    }
+  } catch(e){
+    append("Network error: " + e.toString());
+  }
+};
+</script>
+</body>
+</html>
